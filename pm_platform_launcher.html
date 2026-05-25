@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目管理课程智能信息平台</title>
+<style>
+:root {
+  --bg: #fff; --text: #212529; --muted: #6c757d; --border: #dee2e6;
+  --card: #f8f9fa; --accent: #212529; --green: #065f46; --warn: #92400e;
+  --green-bg: #d1fae5; --warn-bg: #fef3c7; --shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Noto Sans SC', 'Inter', -apple-system, 'Microsoft YaHei', sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100vh; overflow: hidden;
+}
+
+/* ===== 顶部导航 ===== */
+.nav {
+  height: 46px; padding: 0 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; background: #fff;
+}
+.nav-icon { font-size: 1.2em; }
+.nav-title { font-weight: 600; font-size: 0.9em; }
+.nav-badge {
+  font-size: 0.7em; color: var(--muted); background: var(--card);
+  padding: 2px 10px; border-radius: 10px; border: 1px solid var(--border);
+}
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 0.8em; }
+.nav-dot { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; }
+.nav-dot.on { background: #22c55e; animation: none; }
+.nav-dot.off { animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ===== 布局 ===== */
+.layout { display: flex; height: calc(100vh - 46px); }
+
+/* ===== 左侧栏 (300px) ===== */
+.sidebar {
+  width: 300px; min-width: 300px; border-right: 1px solid var(--border);
+  background: var(--card); overflow-y: auto; padding: 16px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.sidebar .section-title {
+  font-size: 0.7em; color: var(--muted); text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 2px;
+}
+.sidebar label {
+  display: block; font-size: 0.78em; font-weight: 600; color: var(--text); margin-bottom: 2px;
+}
+.sidebar select, .sidebar input {
+  width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 7px;
+  font-size: 0.85em; font-family: inherit; color: var(--text); background: #fff;
+  transition: border-color 0.15s; outline: none;
+}
+.sidebar select:focus, .sidebar input:focus { border-color: #adb5bd; }
+.sidebar input::placeholder { color: #adb5bd; }
+
+.sidebar .status-badge {
+  padding: 6px 10px; border-radius: 6px; font-size: 0.75em; font-weight: 500;
+}
+.sidebar .status-badge.ok { background: var(--green-bg); color: var(--green); }
+.sidebar .status-badge.warn { background: var(--warn-bg); color: var(--warn); }
+
+.sidebar .btn {
+  width: 100%; padding: 9px 14px; border: 1px solid var(--border); border-radius: 7px;
+  background: #fff; color: var(--text); font-size: 0.85em; cursor: pointer;
+  text-align: left; font-family: inherit; transition: all 0.15s; font-weight: 500;
+}
+.sidebar .btn:hover { border-color: #adb5bd; background: #f1f3f5; }
+.sidebar .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.sidebar .info-row { font-size: 0.8em; color: var(--text); padding: 2px 0; }
+.sidebar hr { border: none; border-top: 1px solid var(--border); margin: 2px 0; }
+
+/* ===== 主区域 ===== */
+.main { flex: 1; position: relative; background: #fff; }
+.main iframe { width: 100%; height: 100%; border: none; display: none; }
+
+/* 启动前 */
+.welcome {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: #fff; z-index: 10; transition: opacity 0.3s;
+}
+.welcome.hide { opacity: 0; pointer-events: none; }
+.welcome-card {
+  text-align: center; padding: 40px 36px; max-width: 480px;
+  border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
+}
+.welcome-card .icon { font-size: 3em; margin-bottom: 6px; }
+.welcome-card h2 { font-size: 1.2em; font-weight: 700; margin-bottom: 4px; }
+.welcome-card .sub { color: var(--muted); font-size: 0.82em; margin-bottom: 20px; }
+.welcome-card .launch-btn {
+  display: inline-block; padding: 12px 36px; background: var(--accent);
+  color: #fff; border: none; border-radius: 8px; font-size: 0.95em;
+  font-weight: 600; cursor: pointer; text-decoration: none; font-family: inherit;
+}
+.welcome-card .launch-btn:hover { background: #343a40; }
+.welcome-card .hint { margin-top: 14px; color: var(--muted); font-size: 0.75em; line-height: 1.7; }
+.welcome-card .hint code { background: #f1f3f5; padding: 2px 7px; border-radius: 4px; font-size: 0.95em; }
+
+.tags { display: flex; gap: 7px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+.tags span { background: #f1f3f5; border: 1px solid var(--border); border-radius: 16px;
+  padding: 3px 12px; font-size: 0.7em; color: var(--muted); }
+
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: #22c55e; color: #fff; padding: 8px 20px; border-radius: 6px;
+  font-size: 0.82em; z-index: 999; opacity: 0; transition: opacity 0.3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ===== 顶部导航 ===== -->
+<nav class="nav">
+  <span class="nav-icon">📚</span>
+  <span class="nav-title">项目管理课程智能信息平台</span>
+  <span class="nav-badge">智能信息系统</span>
+  <div class="nav-right">
+    <span class="nav-dot off" id="statusDot"></span>
+    <span id="statusText" style="color:var(--muted);">检测中...</span>
+  </div>
+</nav>
+
+<!-- ===== 主体 ===== -->
+<div class="layout">
+
+  <!-- ===== 左侧栏：API配置 → 始终可见 ===== -->
+  <aside class="sidebar" id="sidebar">
+
+    <!-- API 配置 -->
+    <div class="section-title">🔑 大模型 API 配置</div>
+
+    <div>
+      <label>模型提供商</label>
+      <select id="providerSelect" onchange="onProviderChange()">
+        <option value="deepseek">DeepSeek</option>
+        <option value="doubao">豆包 (字节跳动)</option>
+        <option value="qwen">通义千问 (阿里)</option>
+        <option value="ernie">文心一言 (百度)</option>
+      </select>
+    </div>
+
+    <div>
+      <label id="keyLabel">DeepSeek API Key</label>
+      <input type="password" id="apiKey" placeholder="输入 API Key..." oninput="onKeyChange()">
+    </div>
+
+    <div>
+      <label>模型</label>
+      <select id="modelSelect" onchange="onConfigChange()"></select>
+    </div>
+
+    <div class="info-row" id="regTip" style="color:var(--muted);font-size:0.75em;"></div>
+
+    <div class="status-badge warn" id="statusBadge">⚠ 未配置 API Key</div>
+
+    <hr>
+
+    <!-- 功能模块 -->
+    <div class="section-title">📂 功能模块</div>
+    <button class="btn active" onclick="switchModule('RAG问答', this)">📖  教研RAG智能问答</button>
+    <button class="btn" onclick="switchModule('智能体', this)">🤖  AI教研智能体</button>
+    <button class="btn" onclick="switchModule('题库分析', this)">📝  智能题库分析</button>
+
+    <hr>
+
+    <!-- 快捷操作 -->
+    <div class="section-title">⚡ 快捷操作</div>
+    <button class="btn" onclick="launchApp()" style="font-weight:600;text-align:center;">🚀 启动 / 刷新平台</button>
+    <button class="btn" onclick="openNewWindow()">🔗 新窗口打开</button>
+    <button class="btn" onclick="copyCmd()">📋 复制启动命令</button>
+
+    <hr>
+
+    <!-- 状态 -->
+    <div class="section-title">📊 系统</div>
+    <div class="info-row">📝 支持 4 个国产大模型</div>
+    <div class="info-row">💾 数据本地存储</div>
+    <div class="info-row">🏷 AI 内容均已标注</div>
+    <div class="info-row">🔓 MIT 开源协议</div>
+  </aside>
+
+  <!-- ===== 主区域：Streamlit iframe ===== -->
+  <div class="main">
+    <div class="welcome" id="welcome">
+      <div class="welcome-card">
+        <div class="icon">📚</div>
+        <h2>项目管理课程智能信息平台</h2>
+        <p class="sub">创AI案例大赛 · 智能信息系统类</p>
+        <button class="launch-btn" onclick="launchApp()" id="launchBtn">进入平台</button>
+        <div class="tags">
+          <span>教研RAG问答</span><span>AI教研智能体</span><span>智能题库</span>
+          <span>DeepSeek</span><span>豆包</span><span>千问</span><span>文心</span>
+        </div>
+        <p class="hint">请先运行 <code>启动_PM平台.bat</code><br>首次启动自动安装依赖，约 2-5 分钟</p>
+      </div>
+    </div>
+    <iframe id="appFrame" src="about:blank"></iframe>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════ 模型配置 ═══════════════════
+const PROVIDERS = {
+  deepseek: {
+    name: 'DeepSeek',
+    models: ['deepseek-chat', 'deepseek-reasoner'],
+    regTip: '注册: platform.deepseek.com',
+  },
+  doubao: {
+    name: '豆包 (字节)',
+    models: ['doubao-pro-32k', 'doubao-pro-128k', 'doubao-lite-32k'],
+    regTip: '注册: console.volcengine.com/ark',
+  },
+  qwen: {
+    name: '通义千问 (阿里)',
+    models: ['qwen-plus', 'qwen-max', 'qwen-turbo'],
+    regTip: '注册: dashscope.console.aliyun.com',
+  },
+  ernie: {
+    name: '文心一言 (百度)',
+    models: ['ernie-4.0-turbo-8k', 'ernie-3.5-8k', 'ernie-speed-8k'],
+    regTip: '注册: qianfan.cloud.baidu.com',
+  },
+};
+
+const STREAMLIT_PORT = 8501;
+const STREAMLIT_URL = `http://localhost:${STREAMLIT_PORT}`;
+let checkTimer = null;
+
+// ═══════════════════ 初始化 ═══════════════════
+
+function init() {
+  // 从 localStorage 恢复配置
+  const saved = JSON.parse(localStorage.getItem('pm_platform_config') || '{}');
+  if (saved.provider) document.getElementById('providerSelect').value = saved.provider;
+  if (saved.apiKey) document.getElementById('apiKey').value = saved.apiKey;
+  updateProviderUI();
+  // 恢复模型选择
+  if (saved.model) {
+    document.getElementById('modelSelect').value = saved.model;
+  }
+  updateStatusBadge();
+  checkStatus();
+  setInterval(checkStatus, 4000);
+}
+
+function updateProviderUI() {
+  const prov = document.getElementById('providerSelect').value;
+  const cfg = PROVIDERS[prov];
+  document.getElementById('keyLabel').textContent = cfg.name + ' API Key';
+  document.getElementById('apiKey').placeholder = '输入 ' + cfg.name + ' API Key...';
+  document.getElementById('regTip').textContent = cfg.regTip;
+
+  // 更新模型列表
+  const sel = document.getElementById('modelSelect');
+  sel.innerHTML = '';
+  cfg.models.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m; opt.textContent = m;
+    sel.appendChild(opt);
+  });
+  // 恢复已保存的模型
+  const saved = JSON.parse(localStorage.getItem('pm_platform_config') || '{}');
+  if (saved.model && cfg.models.includes(saved.model)) {
+    sel.value = saved.model;
+  }
+}
+
+// ═══════════════════ 事件 ═══════════════════
+
+function onProviderChange() {
+  saveConfig();
+  updateProviderUI();
+  updateStatusBadge();
+  reloadIframe();
+}
+
+function onKeyChange() {
+  saveConfig();
+  updateStatusBadge();
+  reloadIframe();
+}
+
+function onConfigChange() {
+  saveConfig();
+  reloadIframe();
+}
+
+function saveConfig() {
+  const prov = document.getElementById('providerSelect').value;
+  const key = document.getElementById('apiKey').value;
+  const model = document.getElementById('modelSelect').value;
+  localStorage.setItem('pm_platform_config', JSON.stringify({
+    provider: prov, apiKey: key, model: model
+  }));
+}
+
+function updateStatusBadge() {
+  const key = document.getElementById('apiKey').value;
+  const badge = document.getElementById('statusBadge');
+  if (key) {
+    badge.textContent = '✅ 已配置';
+    badge.className = 'status-badge ok';
+  } else {
+    badge.textContent = '⚠ 未配置 API Key';
+    badge.className = 'status-badge warn';
+  }
+}
+
+// ═══════════════════ iframe 管理 ═══════════════════
+
+function buildStreamlitUrl() {
+  const prov = document.getElementById('providerSelect').value;
+  const key = document.getElementById('apiKey').value;
+  const model = document.getElementById('modelSelect').value;
+  const params = new URLSearchParams();
+  params.set('provider', prov);
+  if (key) params.set(prov + '_key', key);
+  if (model) params.set(prov + '_model', model);
+  // 传递所有 provider 的 key（避免切换时丢失）
+  const saved = JSON.parse(localStorage.getItem('pm_platform_config') || '{}');
+  // Store all keys separately - but for simplicity just pass current
+  return STREAMLIT_URL + '?' + params.toString();
+}
+
+function reloadIframe() {
+  const frame = document.getElementById('appFrame');
+  const url = buildStreamlitUrl();
+  if (frame.style.display !== 'none') {
+    frame.src = url;
+  }
+}
+
+function launchApp() {
+  document.getElementById('welcome').classList.add('hide');
+  const frame = document.getElementById('appFrame');
+  frame.style.display = 'block';
+  frame.src = buildStreamlitUrl();
+  toast('正在连接平台...');
+
+  let tries = 0;
+  if (checkTimer) clearInterval(checkTimer);
+  checkTimer = setInterval(async () => {
+    tries++;
+    try {
+      await fetch(STREAMLIT_URL, { mode:'no-cors', signal:AbortSignal.timeout(2000) });
+      setStatus(true);
+      clearInterval(checkTimer);
+    } catch {
+      if (tries >= 60) { clearInterval(checkTimer); toast('连接超时，请确认已启动 .bat 文件'); }
+    }
+  }, 1000);
+}
+
+function openNewWindow() {
+  window.open(buildStreamlitUrl(), '_blank');
+}
+
+function switchModule(name, btn) {
+  document.querySelectorAll('.sidebar .btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const frame = document.getElementById('appFrame');
+  if (frame && frame.contentWindow) {
+    frame.contentWindow.postMessage({ module: name }, '*');
+  }
+}
+
+function copyCmd() {
+  navigator.clipboard.writeText(`streamlit run pm_ai_platform.py --server.port ${STREAMLIT_PORT}`)
+    .then(() => toast('命令已复制！在终端粘贴运行'))
+    .catch(() => toast('复制失败，请手动复制'));
+}
+
+// ═══════════════════ 状态检测 ═══════════════════
+
+async function checkStatus() {
+  try {
+    await fetch(STREAMLIT_URL, { mode:'no-cors', signal:AbortSignal.timeout(3000) });
+    setStatus(true);
+  } catch { setStatus(false); }
+}
+
+function setStatus(online) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  if (online) {
+    dot.className = 'nav-dot on';
+    txt.textContent = '平台已连接';
+    document.getElementById('welcome').classList.add('hide');
+    const f = document.getElementById('appFrame');
+    if (f.style.display === 'none' || f.src === 'about:blank') {
+      f.style.display = 'block';
+      f.src = buildStreamlitUrl();
+    }
+  } else {
+    dot.className = 'nav-dot off';
+    txt.textContent = '等待服务启动...';
+  }
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ═══════════════════ 启动 ═══════════════════
+
+init();
+</script>
+</body>
+</html>
